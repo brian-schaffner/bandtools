@@ -90,6 +90,8 @@ COPY --from=forge-build /app/flyer-forge/.next/standalone ./flyer-forge/
 COPY --from=forge-build /app/flyer-forge/.next/static ./flyer-forge/.next/static/
 COPY --from=forge-build /app/flyer-forge/public ./flyer-forge/public/
 COPY --from=forge-build /app/flyer-forge/migrations ./flyer-forge/migrations/
+# Band name + logo previews; the logo originals are read from /app/gig-flyers/assets/logos.
+COPY --from=forge-build /app/flyer-forge/seed ./flyer-forge/seed/
 # PGlite loads its WASM and data files from disk at runtime, which file tracing can miss.
 COPY --from=forge-build /app/flyer-forge/node_modules/@electric-sql/pglite ./flyer-forge/node_modules/@electric-sql/pglite/
 COPY --from=forge-build /app/flyer-forge/node_modules/pg ./flyer-forge/node_modules/pg/

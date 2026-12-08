@@ -1,0 +1,22 @@
+{
+  "name": "Lindsey Lane Band",
+  "logoDir": "../../gig-flyers/assets/logos",
+  "logos": [
+    {
+      "file": "lindsey-lane-band-dark.png",
+      "preview": "previews/lindsey-lane-band-dark.png",
+      "name": "Lindsey Lane Band 2026 — black ink",
+      "primary": true
+    },
+    {
+      "file": "lindsey-lane-band-light.png",
+      "preview": "previews/lindsey-lane-band-light.png",
+      "name": "Lindsey Lane Band 2026 — white ink"
+    },
+    {
+      "file": "lindsey-lane-band-circle.png",
+      "preview": "previews/lindsey-lane-band-circle.png",
+      "name": "Lindsey Lane Band 2026 — circle badge"
+    }
+  ]
+}

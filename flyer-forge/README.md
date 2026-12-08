@@ -61,6 +61,10 @@ Export is refused if any placement is non-uniform or an original fails its hash 
   - 3,000 gigs and 3,000 set lists.
 - Image previews and thumbnails are only served when their bytes are a real JPEG, PNG or WebP image, with `nosniff` and a sandboxing Content-Security-Policy.
 
+## Band kit seed
+
+`seed/band-kit.json` holds the band's name and official logos (originals in `gig-flyers/assets/logos`, 640 px previews in `seed/previews`). On the first request after start, a database without a band name gets the name, and a kit without any logos gets the logos, with the first one marked primary. Each item is recorded in `kit_seeds` and applied only once, so later renames and deletions stick. Set `BAND_KIT_SEED` to another manifest path, or to an empty string to turn seeding off.
+
 ## Running locally
 
 ```bash

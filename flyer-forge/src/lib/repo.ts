@@ -1,4 +1,5 @@
 import "server-only";
+import { ensureBandKit } from "./band-kit-seed";
 import { sql } from "./db";
 import { DEFAULT_NO_TRAILER_VENUES } from "./gig-schedule";
 import type { Asset, Band, Flyer, FlyerVersion, Member, StyleRef } from "./types";
@@ -51,6 +52,7 @@ export async function getAsset(id: string): Promise<Asset | null> {
 }
 
 export async function listAssets(kind?: string): Promise<Asset[]> {
+  await ensureBandKit();
   const rows = kind
     ? await sql(`select ${ASSET_COLS} from assets where kind = $1 and complete order by is_primary desc, created_at desc`, [kind])
     : await sql(`select ${ASSET_COLS} from assets where complete order by is_primary desc, created_at desc`);
@@ -58,6 +60,7 @@ export async function listAssets(kind?: string): Promise<Asset[]> {
 }
 
 export async function getBand(): Promise<Band> {
+  await ensureBandKit();
   const rows = await sql<{ name: string; genre: string; hometown: string; home_address: string; no_trailer_venues: unknown }>(
     "select name, genre, hometown, home_address, no_trailer_venues from band where id = 1",
   );
