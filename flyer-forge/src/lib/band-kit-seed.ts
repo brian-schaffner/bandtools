@@ -22,10 +22,12 @@ export function ensureBandKit(): Promise<void> {
 
 async function seedBandKit(): Promise<void> {
   if (!MANIFEST) return;
-  const text = await readFile(MANIFEST, "utf8").catch(() => null);
+  // The seed is copied next to the server in the image; tracing it would pull in the whole project.
+  const manifestPath = path.resolve(/* turbopackIgnore: true */ process.cwd(), MANIFEST);
+  const text = await readFile(manifestPath, "utf8").catch(() => null);
   const manifest = text ? parseManifest(JSON.parse(text)) : null;
   if (!manifest) return;
-  const baseDir = path.dirname(MANIFEST);
+  const baseDir = path.dirname(manifestPath);
 
   const [band, logos, seeded] = await Promise.all([
     sql<{ name: string }>("select name from band where id = 1"),
