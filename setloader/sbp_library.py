@@ -355,6 +355,8 @@ class SBPLibrary:
             song_dict['Deleted'] = song_dict.pop('deleted')  # Keep as boolean for songs
             song_dict['SyncId'] = song_dict.pop('sync_id')
             song_dict['timeSig'] = song_dict.pop('time_sig')
+            song_dict['Duration'] = song_dict.pop('duration')
+            song_dict['Duration2'] = song_dict.pop('duration2')
             song_dict['ZoomFactor'] = song_dict.pop('zoom_factor')
             song_dict['_displayParams'] = song_dict.pop('display_params')
             song_dict['TempoInt'] = song_dict.pop('tempo_int')
@@ -406,6 +408,7 @@ class SBPLibrary:
                 item_dict['SectionOrder'] = item_dict.pop('section_order')
                 item_dict['ItemType'] = item_dict.pop('item_type')
                 item_dict['Content'] = item_dict.pop('content')
+                item_dict['drawingPathsBackup'] = None
                 set_dict['contents'].append(item_dict)
             
             sets_data.append(set_dict)

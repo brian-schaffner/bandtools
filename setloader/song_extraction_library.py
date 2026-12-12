@@ -11,6 +11,16 @@ from sbp_library import SBPLibrary, SBPFile, Song, Set, SetItem, calculate_key_o
 from sbp_naming import format_sbp_set_name, truncate_name
 from datetime import datetime
 
+ID_MARGIN = 1000
+SYNC_NAMESPACE = uuid.UUID("6f1d2c4e-7a51-4c1b-9f0e-2b7d8c3a5e10")
+
+
+def stable_sync_id(*parts: Any) -> str:
+    """Same gig and set give the same SyncId, so Song Book Pro treats a re-import as the
+    same set instead of adding another copy, the way it does with its own shared sets."""
+    return str(uuid.uuid5(SYNC_NAMESPACE, "|".join(str(p) for p in parts)))
+
+
 class SongExtractionError(Exception):
     """Custom exception for song extraction errors."""
     pass
@@ -222,23 +232,27 @@ class SongExtractor:
         has_extras = bool(validated_data.get('extras'))
         total_pdf_sets = len(pdf_sets)
 
-        # Song Book Pro keys set items by Id across the whole file (like its own
-        # database), so item Ids must not restart per set.
-        next_item_id = 1
+        # Number sets and items after the library's own, as Song Book Pro's shares do.
+        # The margin leaves room for sets made on the device since this backup was uploaded.
+        backup_sets = self.backup_sbp.sets or []
+        first_set_id = max((s.id for s in backup_sets), default=0) + ID_MARGIN
+        next_item_id = max((i.id for s in backup_sets for i in s.items), default=0) + ID_MARGIN * 10
 
         def add_set(label: str, songs_with_keys: List[Tuple[Song, Optional[str]]]) -> None:
             nonlocal next_item_id
-            set_id = len(new_sbp.sets) + 1
+            set_id = first_set_id + len(new_sbp.sets)
+            full_name = format_sbp_set_name(
+                set_name,
+                label,
+                total_pdf_sets=total_pdf_sets,
+                has_extras=has_extras,
+            )
+            set_sync = stable_sync_id(self.user_id, full_name)
             set_obj = self.sbp_lib.create_set(
-                name=format_sbp_set_name(
-                    set_name,
-                    label,
-                    total_pdf_sets=total_pdf_sets,
-                    has_extras=has_extras,
-                ),
+                name=full_name,
                 songs=[],
                 id=set_id,
-                sync_id=str(uuid.uuid4()),
+                sync_id=set_sync,
             )
 
             for order, (song, setlist_key) in enumerate(songs_with_keys):
@@ -259,7 +273,7 @@ class SongExtractor:
                     key_offset=key_offset,
                     modified_datetime=datetime.now().isoformat() + 'Z',
                     deleted=False,
-                    sync_id=str(uuid.uuid4()),
+                    sync_id=stable_sync_id(set_sync, order, song.id),
                     notes_text=None,
                     section_order="",
                     item_type=1,
