@@ -726,7 +726,7 @@ export function StepByStepProcessor({ setlistFile, onComplete, onProcessingChang
       success: true,
       downloadId: extractionResult.data?.download_id,
       downloadUrl: extractionResult.data?.download_url || '#',
-      filename: `${chosenName.replace(/ /g, '_')}.sbp`,
+      filename: `${chosenName.replace(/ /g, '_')}.sbpbackup`,
       fileSize: fileSize,
       message: `SBP file created with ${stats.extracted_songs || 0} songs (${fileSize} bytes)`,
       stagedData: extractionResult.data

@@ -5,11 +5,27 @@ Reusable library for extracting songs from validated titles and creating SBP fil
 
 import json
 import uuid
+from dataclasses import replace
 from pathlib import Path
 from typing import Dict, List, Any, Optional, Tuple
 from sbp_library import SBPLibrary, SBPFile, Song, Set, SetItem, calculate_key_offset
 from sbp_naming import format_sbp_set_name, truncate_name
 from datetime import datetime
+
+# Song Book Pro blanks every SyncId when it imports a .sbp share, so each import adds new
+# sets. A .sbpbackup import keeps SyncIds and updates the set or item that already has
+# that SyncId, which makes re-importing a gig idempotent.
+OUTPUT_SUFFIX = ".sbpbackup"
+
+SYNC_NAMESPACE = uuid.UUID("6f1d2c4e-7a51-4c1b-9f0e-2b7d8c3a5e10")
+
+# Hidden (Deleted) items for the slots after a set's last song, so re-importing a gig
+# whose set got shorter hides the songs left over from the longer version.
+TRAILING_TOMBSTONE_SLOTS = 15
+
+
+def stable_sync_id(*parts: Any) -> str:
+    return str(uuid.uuid5(SYNC_NAMESPACE, "|".join(str(p) for p in parts)))
 
 class SongExtractionError(Exception):
     """Custom exception for song extraction errors."""
@@ -208,8 +224,12 @@ class SongExtractor:
                 if song_id:
                     used_songs.add(song_id)
         
-        # Create new SBP file with only the songs that are actually used
-        used_songs_list = [song for song in self.backup_sbp.songs if song.id in used_songs]
+        # A backup import overwrites any library song with the same SyncId, which would undo
+        # edits made on the device since the backup was uploaded. Without one, Song Book Pro
+        # reuses the library song with the same name and content.
+        used_songs_list = [
+            replace(song, sync_id="") for song in self.backup_sbp.songs if song.id in used_songs
+        ]
         
         new_sbp = SBPFile(
             version="1.0",
@@ -229,17 +249,40 @@ class SongExtractor:
         def add_set(label: str, songs_with_keys: List[Tuple[Song, Optional[str]]]) -> None:
             nonlocal next_item_id
             set_id = len(new_sbp.sets) + 1
+            full_name = format_sbp_set_name(
+                set_name,
+                label,
+                total_pdf_sets=total_pdf_sets,
+                has_extras=has_extras,
+            )
+            set_sync = stable_sync_id(self.user_id, full_name)
             set_obj = self.sbp_lib.create_set(
-                name=format_sbp_set_name(
-                    set_name,
-                    label,
-                    total_pdf_sets=total_pdf_sets,
-                    has_extras=has_extras,
-                ),
+                name=full_name,
                 songs=[],
                 id=set_id,
-                sync_id=str(uuid.uuid4()),
+                sync_id=set_sync,
             )
+            modified = datetime.now().isoformat() + 'Z'
+
+            def add_item(order: int, song: Song, key_offset: int, deleted: bool) -> None:
+                nonlocal next_item_id
+                # Keyed by slot, so a regenerated gig replaces each position in place.
+                set_obj.items.append(SetItem(
+                    id=next_item_id,
+                    order=order,
+                    capo=0,
+                    set_id=set_id,
+                    song_id=song.id,
+                    key_offset=key_offset,
+                    modified_datetime=modified,
+                    deleted=deleted,
+                    sync_id=stable_sync_id(set_sync, order),
+                    notes_text=None,
+                    section_order="",
+                    item_type=1,
+                    content=""
+                ))
+                next_item_id += 1
 
             for order, (song, setlist_key) in enumerate(songs_with_keys):
                 key_offset = 0
@@ -249,23 +292,13 @@ class SongExtractor:
                         song.key,
                         song.key_shift
                     )
+                add_item(order, song, key_offset, deleted=False)
 
-                set_obj.items.append(SetItem(
-                    id=next_item_id,
-                    order=order,
-                    capo=0,
-                    set_id=set_id,
-                    song_id=song.id,
-                    key_offset=key_offset,
-                    modified_datetime=datetime.now().isoformat() + 'Z',
-                    deleted=False,
-                    sync_id=str(uuid.uuid4()),
-                    notes_text=None,
-                    section_order="",
-                    item_type=1,
-                    content=""
-                ))
-                next_item_id += 1
+            # Song Book Pro drops items whose song isn't in the file, so tombstones point at
+            # a song this set already uses.
+            first_song = songs_with_keys[0][0]
+            for order in range(len(songs_with_keys), len(songs_with_keys) + TRAILING_TOMBSTONE_SLOTS):
+                add_item(order, first_song, 0, deleted=True)
 
             new_sbp.sets.append(set_obj)
 
@@ -342,7 +375,7 @@ class SongExtractor:
                 'sets': [
                     {
                         'name': set_obj.name,
-                        'song_count': len(set_obj.items)
+                        'song_count': sum(1 for item in set_obj.items if not item.deleted)
                     }
                     for set_obj in new_sbp.sets
                 ]
