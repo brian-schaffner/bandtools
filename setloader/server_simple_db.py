@@ -26,6 +26,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 # Database imports
 from simple_database import db
+from song_extraction_library import OUTPUT_SUFFIX
 
 # Initialize FastAPI app
 app = FastAPI(title="SetLoader API", version="2.1.0")
@@ -775,7 +776,7 @@ async def process_setlist_streaming(
             from song_extraction_library import SongExtractor
             song_extractor = SongExtractor(user['id'], backup_path)
             safe_name = sanitize_filename(name)
-            extraction_result = song_extractor.extract_and_save(validation_result, working_dir / f"{safe_name}.sbp", name)
+            extraction_result = song_extractor.extract_and_save(validation_result, working_dir / f"{safe_name}{OUTPUT_SUFFIX}", name)
             
             yield f"data: {json.dumps({'stage': 'song_extraction', 'message': 'Creating SBP file...', 'progress': 50})}\n\n"
             
@@ -792,17 +793,17 @@ async def process_setlist_streaming(
             
             # Create unique filename to avoid conflicts
             timestamp = int(time.time())
-            permanent_filename = f"{safe_name}_{timestamp}.sbp"
+            permanent_filename = f"{safe_name}_{timestamp}{OUTPUT_SUFFIX}"
             permanent_path = downloads_dir / permanent_filename
             
             # Move the file from working directory to permanent location
-            shutil.move(str(working_dir / f"{safe_name}.sbp"), str(permanent_path))
+            shutil.move(str(working_dir / f"{safe_name}{OUTPUT_SUFFIX}"), str(permanent_path))
             
             # Save to user's archive with permanent path
             archive_result = db.save_file_upload(
                 user_id=user['id'],
                 file_type='download',
-                original_filename=f"{safe_name}.sbp",
+                original_filename=f"{safe_name}{OUTPUT_SUFFIX}",
                 stored_filename=permanent_filename,
                 file_path=str(permanent_path),
                 file_size=permanent_path.stat().st_size,
@@ -813,7 +814,7 @@ async def process_setlist_streaming(
             )
             
             # Final result
-            yield f"data: {json.dumps({'stage': 'complete', 'message': 'Processing completed successfully', 'progress': 100, 'success': True, 'download_id': archive_result['id'], 'filename': f'{name}.sbp'})}\n\n"
+            yield f"data: {json.dumps({'stage': 'complete', 'message': 'Processing completed successfully', 'progress': 100, 'success': True, 'download_id': archive_result['id'], 'filename': f'{name}{OUTPUT_SUFFIX}'})}\n\n"
             
         except Exception as e:
             yield f"data: {json.dumps({'stage': 'error', 'message': f'Processing failed: {str(e)}', 'progress': 100, 'error': True})}\n\n"
@@ -902,7 +903,7 @@ async def process_setlist_simple(
         from song_extraction_library import SongExtractor
         song_extractor = SongExtractor(user['id'], backup_path)
         safe_name = sanitize_filename(name)
-        extraction_result = song_extractor.extract_and_save(validation_result, working_dir / f"{safe_name}.sbp", name)
+        extraction_result = song_extractor.extract_and_save(validation_result, working_dir / f"{safe_name}{OUTPUT_SUFFIX}", name)
         
         if not extraction_result["success"]:
             return JSONResponse(content={"ok": False, "error": f"Song extraction failed: {extraction_result['error']}"})
@@ -913,17 +914,17 @@ async def process_setlist_simple(
         
         # Create unique filename to avoid conflicts
         timestamp = int(time.time())
-        permanent_filename = f"{safe_name}_{timestamp}.sbp"
+        permanent_filename = f"{safe_name}_{timestamp}{OUTPUT_SUFFIX}"
         permanent_path = downloads_dir / permanent_filename
         
         # Move the file from working directory to permanent location
-        shutil.move(str(working_dir / f"{safe_name}.sbp"), str(permanent_path))
+        shutil.move(str(working_dir / f"{safe_name}{OUTPUT_SUFFIX}"), str(permanent_path))
         
         # Save output file to database with permanent path
         output_file = db.save_file_upload(
             user_id=user['id'],
             file_type="download",
-            original_filename=f"{safe_name}.sbp",
+            original_filename=f"{safe_name}{OUTPUT_SUFFIX}",
             stored_filename=permanent_filename,
             file_path=str(permanent_path),
             file_size=permanent_path.stat().st_size,
@@ -972,7 +973,7 @@ async def process_setlist_simple(
                 "ok": True,
                 "download_id": output_file['id'],
                 "file_id": output_file['id'],
-                "filename": f"{name}.sbp",
+                "filename": f"{name}{OUTPUT_SUFFIX}",
                 "download_url": f"{BASE_URL}/download_file/{output_file['id']}",
                 "file_size": permanent_path.stat().st_size,
                 "created_at": output_file['created_at'],
@@ -989,7 +990,7 @@ async def process_setlist_simple(
                 "ok": True,
                 "download_id": output_file['id'],
                 "file_id": output_file['id'],
-                "filename": f"{name}.sbp",
+                "filename": f"{name}{OUTPUT_SUFFIX}",
                 "download_url": f"{BASE_URL}/download_file/{output_file['id']}",
                 "file_size": permanent_path.stat().st_size,
                 "created_at": output_file['created_at']
@@ -1642,7 +1643,7 @@ async def standalone_song_extraction(
         song_extractor = SongExtractor(user_id, backup_path)
         
         safe_name = sanitize_filename(set_name).replace(' ', '_')
-        output_filename = f"{safe_name}.sbp"
+        output_filename = f"{safe_name}{OUTPUT_SUFFIX}"
         output_path = working_dir / output_filename
         
         extraction_result = song_extractor.extract_and_save(
@@ -1663,7 +1664,7 @@ async def standalone_song_extraction(
         file_id = file_record['id']
         
         # Save forensic copy of output SBP file
-        forensic_output_path = forensic_dir / f"song_extraction_output_{timestamp}.sbp"
+        forensic_output_path = forensic_dir / f"song_extraction_output_{timestamp}{OUTPUT_SUFFIX}"
         with open(forensic_output_path, 'wb') as f:
             with open(output_path, 'rb') as src:
                 f.write(src.read())
