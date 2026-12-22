@@ -145,8 +145,8 @@ jobs:
       - name: Sync Show Analyzer secrets to production
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN || secrets.FLY_IO_TOKEN }}
-          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
-          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY || secrets.DROPBOX_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET || secrets.DROPBOX_SECRET }}
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
           SHOW_ANALYZER_DROPBOX_FOLDER: ${{ secrets.SHOW_ANALYZER_DROPBOX_FOLDER }}
           SHOW_ANALYZER_SINGERS: ${{ secrets.SHOW_ANALYZER_SINGERS }}
