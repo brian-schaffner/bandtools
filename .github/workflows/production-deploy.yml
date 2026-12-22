@@ -142,6 +142,21 @@ jobs:
           resolve_fly_api_token
           ./scripts/deploy/stage-ci-secrets.sh bandtools FACEBOOK_PAGE_ID FACEBOOK_PAGE_ACCESS_TOKEN ANTHROPIC_API_KEY ANTHROPIC_MODEL
 
+      - name: Sync Show Analyzer secrets to production
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN || secrets.FLY_IO_TOKEN }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          SHOW_ANALYZER_DROPBOX_FOLDER: ${{ secrets.SHOW_ANALYZER_DROPBOX_FOLDER }}
+          SHOW_ANALYZER_SINGERS: ${{ secrets.SHOW_ANALYZER_SINGERS }}
+          SHOW_ANALYZER_NOTIFY_EMAIL: ${{ secrets.SHOW_ANALYZER_NOTIFY_EMAIL }}
+          SHOW_ANALYZER_MODEL: ${{ secrets.SHOW_ANALYZER_MODEL }}
+        run: |
+          source scripts/deploy/lib.sh
+          resolve_fly_api_token
+          ./scripts/deploy/sync-show-analyzer-secrets.sh bandtools
+
       - name: Deploy to production
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN || secrets.FLY_IO_TOKEN }}

@@ -74,9 +74,14 @@ COPY show-recap/requirements.txt /tmp/show-recap-requirements.txt
 RUN python3 -m venv /opt/show-recap-venv \
     && /opt/show-recap-venv/bin/pip install --no-cache-dir -r /tmp/show-recap-requirements.txt
 
+COPY show-analyzer/requirements.txt /tmp/show-analyzer-requirements.txt
+RUN python3 -m venv /opt/show-analyzer-venv \
+    && /opt/show-analyzer-venv/bin/pip install --no-cache-dir -r /tmp/show-analyzer-requirements.txt
+
 COPY setloader/ ./setloader/
 COPY gig-flyers/ ./gig-flyers/
 COPY show-recap/ ./show-recap/
+COPY show-analyzer/ ./show-analyzer/
 
 RUN /opt/flyers-venv/bin/python /app/gig-flyers/scripts/install_band_logos.py \
     || /opt/flyers-venv/bin/python /app/gig-flyers/scripts/render_band_logo_assets.py
