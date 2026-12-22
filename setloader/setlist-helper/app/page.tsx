@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { FileText, Megaphone, ArrowRight, Scissors, CalendarClock } from "lucide-react"
+import { FileText, Megaphone, ArrowRight, Scissors, CalendarClock, AudioLines } from "lucide-react"
 import { BandToolsLogo } from "@/components/band-tools-logo"
 import { GoogleAuth } from "@/components/google-auth"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -48,6 +48,16 @@ const tools = [
     href: "/show-recap",
     icon: Scissors,
     accent: "from-purple-500 to-pink-600",
+    available: true,
+  },
+  {
+    id: "show-analyzer",
+    title: "Show Analyzer",
+    description:
+      "Drop each week's board mixes in Dropbox and get the set list back — titles, artists, keys and who sang lead, with trends across shows.",
+    href: "/show-analyzer",
+    icon: AudioLines,
+    accent: "from-sky-500 to-indigo-600",
     available: true,
   },
 ]
