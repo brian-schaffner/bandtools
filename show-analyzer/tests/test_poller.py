@@ -96,3 +96,19 @@ def test_email_failure_is_recorded_not_raised(settings, source, monkeypatch):
     [record] = poller.check_now()
     assert record["notify_error"] == "connection refused"
     assert record["notified_at"] is None
+
+
+def test_shows_before_since_are_ignored(settings, set_wavs):
+    from conftest import FakeAnalyzer, FakeDropbox, with_settings
+    from show_analyzer.poller import Poller
+    from show_analyzer.store import Store
+
+    source = FakeDropbox({
+        "/Band/Board Mixes/2026 December 12 Buds/set 1.wav": set_wavs["set2"],
+        "/Band/Board Mixes/2026 December 19 - The Shop/set 1.wav": set_wavs["set2"],
+    })
+    poller = Poller(
+        with_settings(settings, since="2026-12-19"), Store(settings.data_dir),
+        source=source, analyzer=FakeAnalyzer(), send_email=lambda *a: None,
+    )
+    assert [r["show_date"] for r in poller.check_now()] == ["2026-12-19"]

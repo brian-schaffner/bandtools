@@ -85,7 +85,7 @@ class Poller:
             if not s.dropbox_configured:
                 raise RuntimeError("Dropbox is not configured (set SHOW_ANALYZER_DROPBOX_FOLDER and DROPBOX_* secrets).")
             files = self.source.list_files(s.dropbox_folder)
-            candidates = group_shows(files, s.dropbox_folder)
+            candidates = [c for c in group_shows(files, s.dropbox_folder) if c.show_date >= s.since]
             clips = singer_clips(files, s.dropbox_folder)
             now = utcnow()
 

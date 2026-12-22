@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
 DEFAULT_MODEL = "gemini-4-carbon"
@@ -17,6 +18,10 @@ def _env(name: str, default: str = "") -> str:
 
 def _list(value: str) -> list[str]:
     return [item.strip() for item in re.split(r"[,\n]", value) if item.strip()]
+
+
+def _since(value: str) -> str:
+    return date.fromisoformat(value).isoformat() if value else ""
 
 
 @dataclass(frozen=True)
@@ -33,6 +38,7 @@ class Settings:
     singers: list[str] = field(default_factory=list)
     poll_seconds: int = 3600
     settle_minutes: int = 20
+    since: str = ""  # ISO date; older shows are ignored
     notify_email: str = ""
     app_url: str = ""
     setloader_url: str = "http://127.0.0.1:8002"
@@ -74,8 +80,9 @@ def load_settings() -> Settings:
         singers=_list(_env("SHOW_ANALYZER_SINGERS")),
         poll_seconds=max(60, int(_env("SHOW_ANALYZER_POLL_SECONDS", "3600"))),
         settle_minutes=max(0, int(_env("SHOW_ANALYZER_SETTLE_MINUTES", "20"))),
+        since=_since(_env("SHOW_ANALYZER_SINCE")),
         notify_email=_env("SHOW_ANALYZER_NOTIFY_EMAIL") or _env("LOGISTICS_EMAIL_TO"),
-        app_url=_env("APP_URL", "https://bandtools.fly.dev"),
+        app_url=_env("APP_URL") or f"https://{_env('FLY_APP_NAME', 'bandtools')}.fly.dev",
         setloader_url=_env("SETLOADER_INTERNAL_URL", "http://127.0.0.1:8002").rstrip("/"),
         setloader_secret=_env("SETLOADER_SECRET") or _env("SECRET"),
         allowed_emails=[e.lower() for e in _list(_env("SHOW_ANALYZER_ALLOWED_EMAILS") or _env("ALLOWED_EMAILS"))],

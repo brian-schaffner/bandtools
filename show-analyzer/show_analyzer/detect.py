@@ -43,7 +43,33 @@ _DATE_PATTERNS = (
 )
 
 
-def parse_show_date(text: str) -> str | None:
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_MONTH = (
+    r"(?<![a-z])(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
+    r"|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[-_., ]+(\d{1,2})(?:st|nd|rd|th)?(?!\d)"
+)
+_YEAR_MONTH_DAY = re.compile(r"(20\d\d)[-_., ]+" + _MONTH, re.IGNORECASE)
+_MONTH_DAY_YEAR = re.compile(_MONTH + r"(?:[-_., ]+(20\d\d))?", re.IGNORECASE)
+
+
+def _parse_named_month(text: str, default_year: int | None) -> str | None:
+    """"2026 December 19", "Dec 19, 2026", or "dec 19" when the caller can supply the year."""
+    if match := _YEAR_MONTH_DAY.search(text):
+        year, month, day = match.groups()
+    elif match := _MONTH_DAY_YEAR.search(text):
+        month, day, year = match.groups()
+    else:
+        return None
+    year = int(year) if year else default_year
+    if year is None:
+        return None
+    try:
+        return datetime(year, _MONTHS.index(month[:3].lower()) + 1, int(day)).date().isoformat()
+    except ValueError:
+        return None
+
+
+def parse_show_date(text: str, default_year: int | None = None) -> str | None:
     for pattern, order in _DATE_PATTERNS:
         match = pattern.search(text)
         if not match:
@@ -54,7 +80,7 @@ def parse_show_date(text: str) -> str | None:
             return datetime(year, int(parts["m"]), int(parts["d"])).date().isoformat()
         except ValueError:
             continue
-    return None
+    return _parse_named_month(text, default_year)
 
 
 def _relative(path: str, root: str) -> str | None:
@@ -109,9 +135,12 @@ def group_shows(files: list[DropboxFile], root: str) -> list[ShowCandidate]:
             "\n".join(f"{f.path.lower()}|{f.content_hash}" for f in set_files).encode()
         ).hexdigest()
         last_modified = max(f.server_modified for f in set_files)
-        show_date = parse_show_date(name) or parse_show_date(set_files[0].name) or min(
-            f.server_modified for f in set_files
-        ).date().isoformat()
+        first_upload = min(f.server_modified for f in set_files).date()
+        show_date = (
+            parse_show_date(name, first_upload.year)
+            or parse_show_date(set_files[0].name, first_upload.year)
+            or first_upload.isoformat()
+        )
         shows.append(
             ShowCandidate(
                 id=f"{slugify(name)}-{hashlib.sha1(key.encode()).hexdigest()[:8]}",

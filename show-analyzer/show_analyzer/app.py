@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
@@ -33,7 +34,21 @@ def create_app(settings: Settings | None = None, *, poller: Poller | None = None
 
     @app.get("/health")
     def health():
-        return {"status": "healthy", "service": "show-analyzer", "timestamp": datetime.now(timezone.utc).isoformat()}
+        # Public, so counts and flags only: no show names, folders or error text.
+        state = store.state()
+        return {
+            "status": "healthy",
+            "service": "show-analyzer",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "dropbox_configured": settings.dropbox_configured,
+            "gemini_configured": settings.gemini_configured,
+            "email_configured": settings.email_configured,
+            "checking": bool(state.get("running")),
+            "last_check_at": state.get("last_check_at"),
+            "last_check_ok": None if not state.get("last_check_at") else not state.get("last_error"),
+            "shows": dict(Counter(r["status"] for r in store.all())),
+            "sets": dict(Counter(x["status"] for r in store.all() for x in r["sets"])),
+        }
 
     @app.get("/status")
     def status(_: str = Depends(user)):

@@ -73,3 +73,31 @@ def test_singer_names_and_key_matching():
     assert keys_match("F#m", "Gbm") is True
     assert keys_match("C", "Am") is False
     assert keys_match("?", "C") is None
+
+
+def test_mp3_sets_are_analyzed(tmp_path, set_wavs):
+    """Real board mixes arrive as MP3; the copy made for the model must not overwrite the download."""
+    import subprocess
+
+    from conftest import FakeAnalyzer, FakeDropbox, song
+    from show_analyzer.detect import group_shows
+    from show_analyzer.gemini_client import SetResult
+    from show_analyzer.pipeline import analyze_show
+    from show_analyzer.store import Store
+
+    mp3 = tmp_path / "in.mp3"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(set_wavs["set1"]), str(mp3)], check=True)
+    source = FakeDropbox({"/llb/2026 December 19 - The Shop/dec 19 the shop - set 1.mp3": mp3})
+    record = analyze_show(
+        group_shows(source.list_files("/llb"), "/llb")[0],
+        store=Store(tmp_path / "data"),
+        source=source,
+        analyzer=FakeAnalyzer({"Set 1": SetResult(songs=[song("One", "0:00", "0:32", key="G")])}),
+        singers=[],
+        clips={},
+        work_dir=tmp_path / "work",
+    )
+    assert record["sets"][0]["error"] is None
+    assert record["status"] == "complete"
+    assert record["show_date"] == "2026-12-19"
+    assert record["sets"][0]["songs"][0]["key"] == "G"

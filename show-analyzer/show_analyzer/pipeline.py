@@ -183,7 +183,7 @@ def analyze_show(
                 local = source.download(set_file.path, show_dir / f"set{set_record['index']}{Path(set_file.name).suffix.lower()}")
                 duration = audio.probe_duration(local)
                 set_record["duration_sec"] = round(duration, 1)
-                compressed = audio.transcode_for_model(local, show_dir / f"set{set_record['index']}.mp3")
+                compressed = audio.transcode_for_model(local, show_dir / f"set{set_record['index']}.model.mp3")
                 result = analyzer.analyze_set(
                     compressed,
                     show_name=candidate.name,
