@@ -8,8 +8,8 @@ set -uo pipefail
 
 REPO="brian-schaffner/bandtools"
 SMTP_HOST="smtp.gmail.com"
-SMTP_PORT="465"
-SMTP_URL="${SMTP_URL:-smtps://$SMTP_HOST:$SMTP_PORT}"
+SMTP_PORT="587"
+SMTP_URL="${SMTP_URL:-smtp://$SMTP_HOST:$SMTP_PORT}"
 
 say()  { printf '%s\n' "$*"; }
 step() { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -36,7 +36,7 @@ while :; do
 
   step "3. Sending a test to $TO"
   if printf 'From: Band Tools <%s>\r\nTo: %s\r\nSubject: Band Tools email works\r\n\r\nShow reports will arrive from this address.\r\n' "$FROM" "$TO" \
-    | curl -sS -m 60 "$SMTP_URL" -K <(printf 'user = "%s:%s"\n' "$FROM" "$PASS") \
+    | curl -sS -m 60 --ssl-reqd "$SMTP_URL" -K <(printf 'user = "%s:%s"\n' "$FROM" "$PASS") \
         --mail-from "$FROM" --mail-rcpt "$TO" -T - ; then
     say "  OK  sent"; break
   fi
