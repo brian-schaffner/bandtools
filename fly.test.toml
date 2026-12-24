@@ -18,8 +18,6 @@ primary_region = 'ord'
   GIG_CALENDAR_CACHE_PATH = '/data/cache/calendar.json'
   # Facebook Page events; falls back to the website if FACEBOOK_PAGE_* secrets are missing
   GIG_CALENDAR_SOURCE = 'facebook'
-  # First live runs: only shows from this date on. Move it back to analyze older shows.
-  SHOW_ANALYZER_SINCE = '2026-12-19'
   SETLOADER_DATA_DIR = '/data/setloader'
   # Staging-wild profile (see gig-flyers/docs/generation-modes.md)
   GIG_FLYERS_PROFILE = 'staging-wild'
