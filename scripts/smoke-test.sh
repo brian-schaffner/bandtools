@@ -44,6 +44,9 @@ fi
 echo "OK   Flyer Forge signs in with Band Tools sessions"
 check / 200
 check /setlist-loader 200
+check /api/show-analyzer/health 200
+check /api/show-analyzer/shows 401
+check /show-analyzer 200
 
 # Verify Next.js CSS bundle is served (standalone static path)
 CSS_PATH=$(curl -sS "$BASE/" | grep -oE '/_next/static/css/[^"]+\.css' | head -1)

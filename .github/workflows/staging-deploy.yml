@@ -76,6 +76,13 @@ jobs:
             tests.test_facebook_calendar \
             -v
 
+      - name: Run Show Analyzer tests
+        run: |
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+          python -m venv /tmp/sa-venv
+          /tmp/sa-venv/bin/pip install -q -r show-analyzer/requirements.txt pytest
+          cd show-analyzer && /tmp/sa-venv/bin/python -m pytest -q
+
       - name: Sync logistics secrets to staging
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
@@ -105,6 +112,23 @@ jobs:
           source scripts/deploy/lib.sh
           resolve_fly_api_token
           ./scripts/deploy/stage-ci-secrets.sh bandtools-test FACEBOOK_PAGE_ID FACEBOOK_PAGE_ACCESS_TOKEN ANTHROPIC_API_KEY ANTHROPIC_MODEL
+
+      # Staging watches its own folder so a show is not analyzed (and emailed) twice.
+      - name: Sync Show Analyzer secrets to staging
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          FLY_IO_TOKEN: ${{ secrets.FLY_IO_TOKEN }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY || secrets.DROPBOX_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET || secrets.DROPBOX_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          SHOW_ANALYZER_DROPBOX_FOLDER: ${{ secrets.SHOW_ANALYZER_DROPBOX_FOLDER_STAGING || '/llb' }}
+          SHOW_ANALYZER_SINGERS: ${{ secrets.SHOW_ANALYZER_SINGERS || 'Lindsey (keyboard; sings most leads), Brian T (bass; sings many leads), Brian B (drums; sings some leads), David (guitar; sings some leads)' }}
+          SHOW_ANALYZER_NOTIFY_EMAIL: ${{ secrets.SHOW_ANALYZER_NOTIFY_EMAIL }}
+          SHOW_ANALYZER_MODEL: ${{ secrets.SHOW_ANALYZER_MODEL }}
+        run: |
+          source scripts/deploy/lib.sh
+          resolve_fly_api_token
+          ./scripts/deploy/sync-show-analyzer-secrets.sh bandtools-test
 
       - name: Deploy to staging
         env:
@@ -138,6 +162,21 @@ jobs:
           flyctl logs -a bandtools-test --no-tail 2>&1 \
             | grep -iE 'flyer-forge|pglite|out of memory|oom|killed|exited:|RuntimeError|Aborted|FATAL|ENOSPC|/forge/api' \
             | tail -n 200 || true
+
+      - name: Recent Show Analyzer logs
+        if: always()
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          FLY_IO_TOKEN: ${{ secrets.FLY_IO_TOKEN }}
+        run: |
+          source scripts/deploy/lib.sh
+          resolve_fly_api_token
+          sleep 45
+          curl -sS https://bandtools-test.fly.dev/api/show-analyzer/health || true
+          echo
+          flyctl logs -a bandtools-test --no-tail 2>&1 \
+            | grep -E 'show-analyzer|show_analyzer|DropboxError' \
+            | tail -n 40 || true
 
   wild-d-band-experiment:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_wild_d_experiment }}
