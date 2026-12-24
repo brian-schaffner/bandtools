@@ -35,3 +35,16 @@ def test_email_lists_songs_and_escapes():
     assert "Lead vocals: Brian 1" in text
     html = render_html(record, "https://x/show-analyzer?show=a")
     assert "Hideaway &lt;live&gt;" in html and "<live>" not in html
+
+
+def test_singer_notes_reach_the_prompt_but_stay_out_of_the_names():
+    from show_analyzer.config import parse_singers
+
+    names, notes = parse_singers("Lindsey (keyboard, most leads), Brian T (bass; many leads), Brian B, David")
+    assert names == ["Lindsey", "Brian T", "Brian B", "David"]
+    assert notes == {"Lindsey": "keyboard, most leads", "Brian T": "bass; many leads"}
+    prompt = build_prompt(show_name="S", set_label="Set 1", duration="45:10",
+                          singers=names, clip_names=[], singer_notes=notes)
+    assert "lead singers are: Lindsey, Brian T, Brian B, David." in prompt
+    assert "Lindsey: keyboard, most leads; Brian T: bass; many leads" in prompt
+    assert parse_singers("") == ([], {})

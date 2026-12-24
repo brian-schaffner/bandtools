@@ -20,6 +20,20 @@ def _list(value: str) -> list[str]:
     return [item.strip() for item in re.split(r"[,\n]", value) if item.strip()]
 
 
+def parse_singers(value: str) -> tuple[list[str], dict[str, str]]:
+    """"Lindsey (keyboard, most leads), David" -> names, plus notes that help the model tell voices apart."""
+    names: list[str] = []
+    notes: dict[str, str] = {}
+    for item in re.split(r"[,\n](?![^()]*\))", value):
+        match = re.fullmatch(r"\s*([^()]+?)\s*(?:\(([^()]*)\))?\s*", item)
+        if not match:
+            continue
+        names.append(match[1])
+        if match[2] and match[2].strip():
+            notes[match[1]] = match[2].strip()
+    return names, notes
+
+
 def _since(value: str) -> str:
     return date.fromisoformat(value).isoformat() if value else ""
 
@@ -36,6 +50,7 @@ class Settings:
     gemini_api_key: str
     model: str
     singers: list[str] = field(default_factory=list)
+    singer_notes: dict[str, str] = field(default_factory=dict)
     poll_seconds: int = 3600
     settle_minutes: int = 20
     since: str = ""  # ISO date; older shows are ignored
@@ -65,6 +80,7 @@ class Settings:
 
 
 def load_settings() -> Settings:
+    singers, singer_notes = parse_singers(_env("SHOW_ANALYZER_SINGERS"))
     data_dir = Path(_env("SHOW_ANALYZER_DATA_DIR", "/data/show-analyzer"))
     return Settings(
         data_dir=data_dir,
@@ -77,7 +93,8 @@ def load_settings() -> Settings:
         dropbox_access_token=_env("DROPBOX_ACCESS_TOKEN"),
         gemini_api_key=_env("GEMINI_API_KEY") or _env("GOOGLE_API_KEY"),
         model=_env("SHOW_ANALYZER_MODEL", DEFAULT_MODEL),
-        singers=_list(_env("SHOW_ANALYZER_SINGERS")),
+        singers=singers,
+        singer_notes=singer_notes,
         poll_seconds=max(60, int(_env("SHOW_ANALYZER_POLL_SECONDS", "3600"))),
         settle_minutes=max(0, int(_env("SHOW_ANALYZER_SETTLE_MINUTES", "20"))),
         since=_since(_env("SHOW_ANALYZER_SINCE")),

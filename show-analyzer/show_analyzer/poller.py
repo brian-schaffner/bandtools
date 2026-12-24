@@ -48,7 +48,9 @@ class Poller:
     @property
     def analyzer(self) -> SetAnalyzer:
         if self._analyzer is None:
-            self._analyzer = GeminiSetAnalyzer(self.settings.gemini_api_key, self.settings.model)
+            self._analyzer = GeminiSetAnalyzer(
+                self.settings.gemini_api_key, self.settings.model, self.settings.singer_notes
+            )
         return self._analyzer
 
     def start(self) -> None:

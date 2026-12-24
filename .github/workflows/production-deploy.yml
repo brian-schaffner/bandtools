@@ -149,7 +149,7 @@ jobs:
           DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET || secrets.DROPBOX_SECRET }}
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
           SHOW_ANALYZER_DROPBOX_FOLDER: ${{ secrets.SHOW_ANALYZER_DROPBOX_FOLDER }}
-          SHOW_ANALYZER_SINGERS: ${{ secrets.SHOW_ANALYZER_SINGERS }}
+          SHOW_ANALYZER_SINGERS: ${{ secrets.SHOW_ANALYZER_SINGERS || 'Lindsey (keyboard; sings most leads), Brian T (bass; sings many leads), Brian B (drums; sings some leads), David (guitar; sings some leads)' }}
           SHOW_ANALYZER_NOTIFY_EMAIL: ${{ secrets.SHOW_ANALYZER_NOTIFY_EMAIL }}
           SHOW_ANALYZER_MODEL: ${{ secrets.SHOW_ANALYZER_MODEL }}
         run: |

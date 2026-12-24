@@ -45,13 +45,26 @@ class SetAnalyzer(Protocol):
     ) -> SetResult: ...
 
 
-def build_prompt(*, show_name: str, set_label: str, duration: str, singers: list[str], clip_names: list[str]) -> str:
+def build_prompt(
+    *,
+    show_name: str,
+    set_label: str,
+    duration: str,
+    singers: list[str],
+    clip_names: list[str],
+    singer_notes: dict[str, str] | None = None,
+) -> str:
     clip_note = (
         "After the set recording you will hear a short reference clip of each singer, labeled with their name. "
         "Use the clips to tell their voices apart."
         if clip_names
         else "No reference clips are provided, so tell the singers apart by voice and by any names spoken on stage."
     )
+    if about := [f"{name}: {note}" for name, note in (singer_notes or {}).items() if name in singers]:
+        clip_note += (
+            f"\nAbout the singers: {'; '.join(about)}. "
+            "This is only what is usual, so go by the voice you hear on each song."
+        )
     return PROMPT_PATH.read_text().format(
         show_name=show_name,
         set_label=set_label,
@@ -62,11 +75,12 @@ def build_prompt(*, show_name: str, set_label: str, duration: str, singers: list
 
 
 class GeminiSetAnalyzer:
-    def __init__(self, api_key: str, model: str):
+    def __init__(self, api_key: str, model: str, singer_notes: dict[str, str] | None = None):
         from google import genai
 
         self._client = genai.Client(api_key=api_key)
         self.model = model
+        self._singer_notes = singer_notes or {}
 
     def _upload(self, path: Path):
         mime = "audio/mpeg" if path.suffix.lower() == ".mp3" else None
@@ -95,6 +109,7 @@ class GeminiSetAnalyzer:
                     duration=duration,
                     singers=singers,
                     clip_names=list(singer_clips),
+                    singer_notes=self._singer_notes,
                 ),
                 set_file,
             ]
